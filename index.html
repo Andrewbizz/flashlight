@@ -1,287 +1,1151 @@
+<!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Logic Practice — Bulb, Battery & Switch</title>
-    <script src="script.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Circuit Simulator - Interactive Learning</title>
+    <meta
+      name="description"
+      content="Learn electrical circuits through interactive experimentation"
+    />
     <style>
       :root {
-        --bg: #111;
-        --card: #0f1720;
-        --muted: #9aa4b2;
-        --on: #ffd54d;
-        --off: #222;
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto,
-          'Helvetica Neue', Arial;
-        color: #e6eef6;
+        /* Dark circuit simulator theme */
+        --background: hsl(220, 25%, 6%);
+        --foreground: hsl(210, 40%, 98%);
+        --card: hsl(220, 25%, 8%);
+        --card-foreground: hsl(210, 40%, 98%);
+        --muted: hsl(220, 20%, 14%);
+        --muted-foreground: hsl(215, 20%, 65%);
+        --border: hsl(220, 20%, 18%);
+        --ring: hsl(212, 92%, 60%);
+
+        /* Circuit-specific colors */
+        --circuit-surface: hsl(220, 25%, 8%);
+        --circuit-surface-hover: hsl(220, 25%, 12%);
+
+        /* Battery colors */
+        --battery-high: hsl(142, 76%, 36%);
+        --battery-medium: hsl(43, 96%, 56%);
+        --battery-low: hsl(0, 84%, 60%);
+        --battery-critical: hsl(0, 65%, 45%);
+
+        /* Component states */
+        --bulb-glow: hsl(43, 100%, 70%);
+        --switch-active: hsl(142, 76%, 36%);
+        --status-active: hsl(142, 76%, 36%);
+
+        /* Fonts */
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          'Helvetica Neue', Arial, sans-serif;
       }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
       body {
-        background: linear-gradient(180deg, #071024 0%, #03101a 100%);
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        width: 100%;
-      }
-      .panel {
         background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.02),
-          rgba(255, 255, 255, 0.01)
+          to bottom right,
+          var(--background),
+          var(--background),
+          hsl(220, 20%, 14%, 0.2)
         );
-        border: 1px solid rgba(255, 255, 255, 0.03);
-        border-radius: 12px;
-        padding: 20px;
-        width: 760px;
-        max-width: 96vw;
-        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
-        display: flex;
-        gap: 20px;
-        align-items: center;
+        min-height: 100vh;
+        color: var(--foreground);
+        padding: 1rem;
       }
-      .icons {
+
+      .container {
+        max-width: 96rem;
+        margin: 0 auto;
         display: flex;
-        gap: 18px;
-        align-items: center;
+        flex-direction: column;
+        gap: 2rem;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 1rem;
+      }
+
+      .header h1 {
+        font-size: 3rem;
+        font-weight: 700;
+        background: linear-gradient(
+          to right,
+          var(--foreground),
+          var(--muted-foreground)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1rem;
+      }
+
+      .header p {
+        font-size: 1.25rem;
+        color: var(--muted-foreground);
+        max-width: 32rem;
+        margin: 0 auto;
+        line-height: 1.6;
+      }
+
+      .simulator {
+        background: var(--circuit-surface);
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--border);
+        border-radius: 1.5rem;
+        padding: 2rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+      }
+
+      .circuit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
       }
 
       .device {
-        width: 160px;
         text-align: center;
-        user-select: none;
+        padding: 1.5rem;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
-      svg {
-        width: 96px;
-        height: 96px;
-        display: block;
-        margin: 0 auto;
+      .device:hover {
+        transform: translateY(-4px);
+        background: var(--circuit-surface-hover);
+        border-color: rgba(255, 255, 255, 0.1);
       }
 
-      /* bulb styles */
-      .bulb {
-        transition: filter 0.25s ease, transform 0.25s ease;
-        filter: drop-shadow(0 0 0px rgba(255, 213, 77, 0));
-        transform-origin: center;
-      }
-      .bulbon {
-        filter: drop-shadow(0 0 18px rgba(255, 210, 80, 0.55));
-        transform: scale(1.03);
+      .device-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        position: relative;
+        height: 120px;
       }
 
-      .battery {
-        width: 120px;
-        height: 64px;
+      .device h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
       }
-      .battery .level {
-        transition: width 0.25s ease, fill 0.25s ease;
+
+      .device-status {
+        font-size: 0.875rem;
+        color: var(--muted-foreground);
+        margin-bottom: 1rem;
+      }
+
+      .device-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+
+      .stat {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .stat-value {
+        font-weight: 600;
+        font-size: 1rem;
+      }
+
+      /* Battery Styles */
+      .battery-container {
+        position: relative;
+        transition: all 0.3s ease;
+      }
+
+      .battery-flash {
+        animation: flash 0.5s ease-in-out 3;
+      }
+
+      .battery-charging .battery-level {
+        animation: batteryCharge 1.5s ease-in-out infinite;
+      }
+
+      /* Switch Styles */
+      .switch-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
 
       .switch {
+        position: relative;
+        width: 5rem;
+        height: 2.75rem;
+        border-radius: 9999px;
+        border: 2px solid var(--border);
+        background: var(--muted);
         cursor: pointer;
-        width: 72px;
-        height: 40px;
-        display: inline-block;
-        border-radius: 999px;
-        padding: 6px;
-        box-sizing: border-box;
-        transition: background 0.12s ease;
-      }
-      .switch.off {
-        background: #263238;
-      }
-      .switch.on {
-        background: linear-gradient(90deg, #63f3a0, #0ea36b);
-      }
-      .switch .knob {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: white;
-        display: inline-block;
-        transition: transform 0.12s ease;
-        box-shadow: 0 3px 8px rgba(2, 6, 23, 0.45);
-        transform: translateX(-18px);
-      }
-      .switchon .knob {
-        transform: translateX(18px);
-      }
-      .switchoff .knob {
-        transform: translateX(-30px);
+        transition: all 0.3s ease;
+        user-select: none;
       }
 
+      .switch:hover {
+        transform: scale(1.05);
+      }
+
+      .switch:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .switch-on {
+        background: var(--switch-active);
+        border-color: var(--switch-active);
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+      }
+
+      .switch-knob {
+        position: absolute;
+        top: 0.125rem;
+        width: 2.25rem;
+        height: 2.25rem;
+        background: var(--background);
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        left: 0.125rem;
+      }
+
+      .switch-on .switch-knob {
+        transform: translateX(2.25rem);
+      }
+
+      .switch-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      }
+
+      .switch-on .switch-label {
+        color: white;
+        justify-content: flex-start;
+        padding-left: 0.5rem;
+      }
+
+      .switch:not(.switch-on) .switch-label {
+        color: var(--muted-foreground);
+        justify-content: flex-end;
+        padding-right: 0.5rem;
+      }
+
+      /* Bulb Styles */
+      .bulb-container {
+        position: relative;
+        transition: all 0.4s ease;
+      }
+
+      .bulb-glow {
+        position: absolute;
+        inset: -20px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          hsla(43, 100%, 70%, 0.4) 0%,
+          transparent 70%
+        );
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+      }
+
+      .bulb-active .bulb-glow {
+        opacity: 1;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      /* Status Indicator */
+      .status-section {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+
+      .status-dot {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 50%;
+        background: var(--muted-foreground);
+        transition: all 0.3s ease;
+      }
+
+      .status-active {
+        background: var(--status-active);
+        box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        animation: statusPulse 2s ease-in-out infinite;
+      }
+
+      .status-text {
+        font-size: 1.125rem;
+        font-weight: 500;
+      }
+
+      .circuit-visual {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        opacity: 0.6;
+        margin-top: 1rem;
+      }
+
+      .circuit-wire {
+        width: 1rem;
+        height: 0.125rem;
+        background: var(--muted-foreground);
+      }
+
+      .circuit-component {
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 2px solid var(--muted-foreground);
+        transition: all 0.3s ease;
+      }
+
+      .circuit-component.battery {
+        border-radius: 0.25rem;
+      }
+
+      .circuit-component.bulb {
+        border-radius: 50%;
+      }
+
+      .circuit-active .circuit-component {
+        border-color: var(--status-active);
+        background: rgba(16, 185, 129, 0.2);
+      }
+
+      /* Controls */
       .controls {
-        flex: 1;
-      }
-      .row {
         display: flex;
-        gap: 12px;
-        align-items: center;
-        margin-bottom: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1rem;
       }
-      label {
-        color: var(--muted);
-        font-size: 14px;
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-      .status {
-        padding: 8px 12px;
-        background: rgba(255, 255, 255, 0.02);
-        border-radius: 8px;
-        font-size: 14px;
-        color: var(--muted);
-        width: 100%;
-      }
-      code {
-        background: rgba(255, 255, 255, 0.03);
-        padding: 2px 6px;
-        border-radius: 6px;
-        color: #dbeefe;
-      }
-      .log {
-        font-family: monospace;
-        font-size: 13px;
-        color: #cfe8ff;
-        max-height: 120px;
-        overflow: auto;
-        padding: 8px;
-        border-radius: 8px;
-        background: rgba(0, 0, 0, 0.25);
-      }
-      .hint {
-        font-size: 13px;
-        color: var(--muted);
-        margin-top: 8px;
-      }
+
       .btn {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        color: var(--muted);
-        padding: 8px 10px;
-        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background: var(--circuit-surface);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        color: var(--foreground);
+        font-size: 0.875rem;
         cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        font-family: inherit;
+      }
+
+      .btn:hover {
+        background: var(--circuit-surface-hover);
+        border-color: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+      }
+
+      .btn-charge {
+        background: var(--battery-medium);
+        color: black;
+      }
+
+      .btn-charge:hover {
+        background: hsl(43, 96%, 50%);
+      }
+
+      /* Educational Panel */
+      .educational-panel {
+        background: var(--circuit-surface);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 2rem;
+        display: none;
+      }
+
+      .educational-panel.show {
+        display: block;
+      }
+
+      .educational-panel h3 {
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .educational-panel p {
+        color: var(--muted-foreground);
+        line-height: 1.6;
+        margin-bottom: 1rem;
+      }
+
+      .educational-panel ul {
+        color: var(--muted-foreground);
+        padding-left: 1.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .educational-panel li {
+        margin-bottom: 0.5rem;
+        line-height: 1.5;
+      }
+
+      .educational-panel strong {
+        color: var(--foreground);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        padding: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+        max-width: 20rem;
+      }
+
+      .toast.show {
+        transform: translateX(0);
+      }
+
+      .toast.error {
+        border-color: var(--battery-low);
+      }
+
+      .toast-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+
+      .toast-description {
+        font-size: 0.875rem;
+        color: var(--muted-foreground);
+      }
+
+      /* Animations */
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 0.6;
+        }
+        50% {
+          transform: scale(1.1);
+          opacity: 0.8;
+        }
+      }
+
+      @keyframes flash {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      @keyframes batteryCharge {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
+
+      @keyframes statusPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header h1 {
+          font-size: 2rem;
+        }
+
+        .circuit-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .device-stats {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          flex-direction: column;
+          align-items: center;
+        }
       }
     </style>
   </head>
   <body>
-    <main class="panel" role="main" aria-labelledby="title">
-      <div class="icons" aria-hidden="false">
-        <!-- Bulb -->
-        <div class="device" id="bulbDevice" aria-label="Light bulb">
-          <svg
-            viewBox="0 0 64 64"
-            class="bulb"
-            id="bulbSvg"
-            role="img"
-            aria-labelledby="bulbTitle"
-          >
-            <title id="bulbTitle">Light bulb</title>
-            <g
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+    <div class="container">
+      <!-- Header -->
+      <header class="header">
+        <h1>Circuit Simulator</h1>
+        <!-- <p>
+          Learn electrical circuits through interactive experimentation. Toggle
+          the switch to control the flow of electricity and watch how it affects
+          the bulb and battery.
+        </p> -->
+      </header>
+
+      <!-- Main Simulator -->
+      <main class="simulator">
+        <div class="circuit-grid">
+          <!-- Battery -->
+          <div class="device">
+            <div class="device-icon">
+              <div class="battery-container" id="batteryContainer">
+                <svg width="120" height="80" viewBox="0 0 120 80" fill="none">
+                  <rect
+                    x="10"
+                    y="20"
+                    width="90"
+                    height="40"
+                    rx="6"
+                    fill="var(--muted)"
+                    stroke="var(--border)"
+                    stroke-width="2"
+                  />
+                  <rect
+                    x="105"
+                    y="30"
+                    width="8"
+                    height="20"
+                    rx="2"
+                    fill="var(--muted-foreground)"
+                  />
+                  <rect
+                    x="16"
+                    y="26"
+                    width="78"
+                    height="28"
+                    rx="4"
+                    fill="var(--background)"
+                    stroke="var(--muted)"
+                    stroke-width="1"
+                  />
+                  <rect
+                    class="battery-level"
+                    id="batteryLevel"
+                    x="18"
+                    y="28"
+                    width="74"
+                    height="24"
+                    rx="3"
+                    fill="var(--battery-high)"
+                  />
+                  <text
+                    x="55"
+                    y="45"
+                    fill="var(--foreground)"
+                    font-size="10"
+                    font-family="monospace"
+                    text-anchor="middle"
+                    id="batteryText"
+                  >
+                    100%
+                  </text>
+                </svg>
+              </div>
+            </div>
+            <h3>Battery</h3>
+            <p class="device-status" id="batteryStatus">Fully charged</p>
+            <div class="device-stats">
+              <div class="stat">
+                <div class="stat-label">Charge</div>
+                <div class="stat-value" id="batteryCharge">100%</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Voltage</div>
+                <div class="stat-value" id="batteryVoltage">12V</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Switch -->
+          <div class="device">
+            <div class="device-icon">
+              <div class="switch-container">
+                <button class="switch" id="switch" onclick="toggleCircuit()">
+                  <div class="switch-knob"></div>
+                  <div class="switch-label" id="switchLabel">OFF</div>
+                </button>
+              </div>
+            </div>
+            <h3>Switch</h3>
+            <p class="device-status" id="switchStatus">Circuit is open</p>
+            <div class="device-stats">
+              <div class="stat">
+                <div class="stat-label">Position</div>
+                <div class="stat-value" id="switchPosition">OFF</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Current</div>
+                <div class="stat-value" id="switchCurrent">0A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bulb -->
+          <div class="device">
+            <div class="device-icon">
+              <div class="bulb-container" id="bulbContainer">
+                <div class="bulb-glow"></div>
+                <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+                  <path
+                    id="bulbGlass"
+                    d="M50 15c-10 0-18 8-18 18 0 6 3.5 11.5 8.5 14.5.7.4 1.1 1.2 1 2l-.8 5.5c-.1.7.4 1.3 1.1 1.3h16.4c.7 0 1.2-.6 1.1-1.3l-.8-5.5c-.1-.8.3-1.6 1-2C64.5 44.5 68 39 68 33c0-10-8-18-18-18z"
+                    fill="var(--muted)"
+                    stroke="var(--border)"
+                    stroke-width="2"
+                  />
+                  <rect
+                    x="42"
+                    y="55"
+                    width="16"
+                    height="12"
+                    rx="2"
+                    fill="var(--muted)"
+                    stroke="var(--border)"
+                    stroke-width="1"
+                  />
+                  <rect
+                    x="44"
+                    y="58"
+                    width="12"
+                    height="2"
+                    rx="1"
+                    fill="var(--muted-foreground)"
+                  />
+                  <rect
+                    x="44"
+                    y="61"
+                    width="12"
+                    height="2"
+                    rx="1"
+                    fill="var(--muted-foreground)"
+                  />
+                  <g id="filament" style="display: none">
+                    <path
+                      d="M42 25c3 3 6 3 8 0c2 3 5 3 8 0"
+                      stroke="var(--background)"
+                      stroke-width="1.5"
+                      fill="none"
+                      opacity="0.8"
+                    />
+                    <path
+                      d="M44 30c2 2 4 2 6 0c2 2 4 2 6 0"
+                      stroke="var(--background)"
+                      stroke-width="1.5"
+                      fill="none"
+                      opacity="0.6"
+                    />
+                  </g>
+                  <path
+                    d="M38 28c0-2 2-4 4-4s4 2 4 4"
+                    stroke="var(--muted-foreground)"
+                    stroke-width="1"
+                    fill="none"
+                    opacity="0.3"
+                  />
+                </svg>
+              </div>
+            </div>
+            <h3>Light Bulb</h3>
+            <p class="device-status" id="bulbStatus">Currently off</p>
+            <div class="device-stats">
+              <div class="stat">
+                <div class="stat-label">Power</div>
+                <div class="stat-value" id="bulbPower">0W</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">State</div>
+                <div class="stat-value" id="bulbState">OFF</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status and Controls -->
+        <div class="status-section">
+          <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span class="status-text" id="statusText"
+              >Circuit is open - no current flowing</span
             >
-              <path
-                d="M32 8c-7.732 0-14 6.268-14 14 0 4.926 2.78 9.324 6.938 11.8.55.32.86.94.77 1.57l-.66 4.18A3 3 0 0 0 29.8 42h4.4a3 3 0 0 0 2.732-1.85l-.66-4.18c-.09-.63.22-1.25.77-1.57C43.22 31.324 46 26.926 46 22 46 14.268 39.732 8 32 8z"
-                fill="#111"
-              />
-              <rect x="25" y="42" width="14" height="9" rx="2" fill="#0b1220" />
-              <rect x="27" y="45" width="10" height="4" rx="1" fill="#0f1728" />
-            </g>
-            <!-- glow circle - we'll show/hide by CSS class -->
-            <g id="glow" opacity="0">
-              <circle cx="32" cy="20" r="18" fill="url(#g1)"></circle>
-            </g>
-            <defs>
-              <radialGradient id="g1" cx="50%" cy="40%">
-                <stop offset="0%" stop-color="rgba(255,213,77,0.35)"></stop>
-                <stop offset="60%" stop-color="rgba(255,170,60,0.12)"></stop>
-                <stop offset="100%" stop-color="rgba(255,170,60,0)"></stop>
-              </radialGradient>
-            </defs>
-          </svg>
-          <div class="hint">Bulb is <strong id="bulbState">off</strong></div>
-        </div>
+          </div>
 
-        <!-- Battery -->
-        <div class="device" id="batteryDevice" aria-label="Battery">
-          <svg
-            class="battery"
-            viewBox="0 0 120 64"
-            role="img"
-            aria-labelledby="batteryTitle"
-          >
-            <title id="batteryTitle">Battery</title>
-            <g transform="translate(6,8)">
-              <rect
-                x="0"
-                y="6"
-                width="88"
-                height="44"
-                rx="6"
-                fill="#0b1220"
-                stroke="#263238"
+          <div class="circuit-visual" id="circuitVisual">
+            <div class="circuit-wire"></div>
+            <div class="circuit-component battery"></div>
+            <div class="circuit-wire"></div>
+            <div
+              class="circuit-component"
+              style="width: 1.5rem; height: 0.75rem"
+            ></div>
+            <div class="circuit-wire"></div>
+            <div class="circuit-component bulb"></div>
+            <div class="circuit-wire"></div>
+          </div>
+
+          <div class="controls">
+            <button class="btn" onclick="resetCircuit()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
                 stroke-width="2"
-              ></rect>
-              <rect
-                x="92"
-                y="18"
-                width="12"
-                height="20"
-                rx="2"
-                fill="#263238"
-                stroke="#1b2328"
-              ></rect>
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M3 21v-5h5" />
+              </svg>
+              Reset Circuit
+            </button>
 
-              <!-- level -->
-              <rect
-                id="batteryLevel"
-                x="6"
-                y="12"
-                width="70"
-                height="32"
-                rx="4"
-                class="level"
-                fill="#09202a"
-              ></rect>
-              <text
-                id="batteryPct"
-                x="12"
-                y="34"
-                fill="#9aa4b2"
-                font-size="10"
-                font-family="monospace"
-              ></text>
-            </g>
-          </svg>
+            <button
+              class="btn btn-charge"
+              id="chargeBtn"
+              onclick="startCharging()"
+              style="display: none"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"
+                />
+                <path d="m13 12-3 5h4l-3 5" />
+              </svg>
+              <span id="chargeBtnText">Charge Battery</span>
+            </button>
 
-          <div class="hint" style="margin-top: 6px">
-            Battery <span id="batteryText"> connected </span>
+            <button class="btn" onclick="toggleInfo()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              How it Works
+            </button>
           </div>
         </div>
+      </main>
 
-        <!-- Switch -->
-        <div class="device" id="switchDevice" aria-label="Switch">
-          <div
-            id="switch"
-            class="switch off"
-            role="switch"
-            aria-checked="false"
-            tabindex="0"
-            title="Click to toggle switch"
-          >
-            <div class="knob" id="knob"></div>
-          </div>
-          <div class="hint" style="margin-top: 8px">
-            Switch is <strong id="switchState">off</strong>
-          </div>
-        </div>
+      <!-- Educational Panel -->
+      <div class="educational-panel" id="educationalPanel">
+        <h3>How Electrical Circuits Work</h3>
+        <p>
+          An electrical circuit is a closed path that allows electric current to
+          flow from a power source (battery) through components (like a light
+          bulb) and back to the source.
+        </p>
+        <ul>
+          <li>
+            <strong>Battery:</strong> Provides electrical energy by converting
+            chemical energy into electrical energy
+          </li>
+          <li>
+            <strong>Switch:</strong> Controls the flow of current by opening or
+            closing the circuit path
+          </li>
+          <li>
+            <strong>Light Bulb:</strong> Converts electrical energy into light
+            and heat energy
+          </li>
+          <li>
+            <strong>Current Flow:</strong> Electrons flow from negative to
+            positive terminal when circuit is closed
+          </li>
+        </ul>
+        <p>
+          When the switch is ON, the circuit is complete and current flows,
+          lighting the bulb. When OFF, the circuit is broken and no current
+          flows. The battery drains over time when the circuit is active and
+          needs to be recharged when depleted.
+        </p>
       </div>
-    </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast" id="toast">
+      <div class="toast-title" id="toastTitle"></div>
+      <div class="toast-description" id="toastDescription"></div>
+    </div>
+
+    <script>
+      class CircuitSimulator {
+        constructor() {
+          this.isOn = false;
+          this.batteryLevel = 100;
+          this.isCharging = false;
+          this.batteryFlashing = false;
+
+          // Battery drains from 100% to 0% in exactly 5 minutes (300 seconds)
+          // Update every 100ms for smooth animation
+          this.DRAIN_RATE = 100 / (300 * 10); // 0.0333% per 100ms
+          this.CHARGE_RATE = 100 / (60 * 10); // Recharge in 1 minute
+
+          this.initializeElements();
+          this.startSimulation();
+          this.updateDisplay();
+        }
+
+        initializeElements() {
+          this.elements = {
+            // Battery elements
+            batteryContainer: document.getElementById('batteryContainer'),
+            batteryLevel: document.getElementById('batteryLevel'),
+            batteryText: document.getElementById('batteryText'),
+            batteryStatus: document.getElementById('batteryStatus'),
+            batteryCharge: document.getElementById('batteryCharge'),
+            batteryVoltage: document.getElementById('batteryVoltage'),
+
+            // Switch elements
+            switch: document.getElementById('switch'),
+            switchLabel: document.getElementById('switchLabel'),
+            switchStatus: document.getElementById('switchStatus'),
+            switchPosition: document.getElementById('switchPosition'),
+            switchCurrent: document.getElementById('switchCurrent'),
+
+            // Bulb elements
+            bulbContainer: document.getElementById('bulbContainer'),
+            bulbGlass: document.getElementById('bulbGlass'),
+            filament: document.getElementById('filament'),
+            bulbStatus: document.getElementById('bulbStatus'),
+            bulbPower: document.getElementById('bulbPower'),
+            bulbState: document.getElementById('bulbState'),
+
+            // Status elements
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            circuitVisual: document.getElementById('circuitVisual'),
+
+            // Control elements
+            chargeBtn: document.getElementById('chargeBtn'),
+            chargeBtnText: document.getElementById('chargeBtnText'),
+            educationalPanel: document.getElementById('educationalPanel'),
+
+            // Toast elements
+            toast: document.getElementById('toast'),
+            toastTitle: document.getElementById('toastTitle'),
+            toastDescription: document.getElementById('toastDescription'),
+          };
+        }
+
+        toggleCircuit() {
+          if (this.batteryLevel <= 0) {
+            this.showToast(
+              'Battery Depleted',
+              'Please recharge the battery before turning on the circuit.',
+              true
+            );
+            return;
+          }
+          this.isOn = !this.isOn;
+          this.updateDisplay();
+        }
+
+        resetCircuit() {
+          this.isOn = false;
+          this.batteryLevel = 100;
+          this.isCharging = false;
+          this.batteryFlashing = false;
+          this.updateDisplay();
+          this.showToast(
+            'Circuit Reset',
+            'Circuit has been reset and battery fully charged.'
+          );
+        }
+
+        startCharging() {
+          if (this.batteryLevel >= 100) return;
+
+          this.isCharging = true;
+          this.isOn = false; // Turn off circuit while charging
+          this.batteryFlashing = false;
+          this.updateDisplay();
+
+          this.showToast(
+            'Charging Started',
+            'Battery is now charging. Circuit turned off automatically.'
+          );
+        }
+
+        toggleInfo() {
+          const panel = this.elements.educationalPanel;
+          panel.classList.toggle('show');
+        }
+
+        showToast(title, description, isError = false) {
+          const { toast, toastTitle, toastDescription } = this.elements;
+
+          toastTitle.textContent = title;
+          toastDescription.textContent = description;
+
+          if (isError) {
+            toast.classList.add('error');
+          } else {
+            toast.classList.remove('error');
+          }
+
+          toast.classList.add('show');
+
+          setTimeout(() => {
+            toast.classList.remove('show');
+          }, 3000);
+        }
+
+        getBatteryColor() {
+          if (this.batteryLevel > 75) return 'var(--battery-high)';
+          if (this.batteryLevel > 25) return 'var(--battery-medium)';
+          if (this.batteryLevel > 0) return 'var(--battery-low)';
+          return 'var(--battery-critical)';
+        }
+
+        updateDisplay() {
+          // Update battery
+          const batteryWidth = Math.max(2, (this.batteryLevel / 100) * 74);
+          this.elements.batteryLevel.setAttribute('width', batteryWidth);
+          this.elements.batteryLevel.setAttribute(
+            'fill',
+            this.getBatteryColor()
+          );
+          this.elements.batteryText.textContent = `${Math.round(
+            this.batteryLevel
+          )}%`;
+          this.elements.batteryCharge.textContent = `${Math.round(
+            this.batteryLevel
+          )}%`;
+          this.elements.batteryVoltage.textContent = `${Math.round(
+            12 * (this.batteryLevel / 100)
+          )}V`;
+
+          // Battery status
+          if (this.isCharging) {
+            this.elements.batteryStatus.textContent = 'Charging...';
+            this.elements.batteryContainer.classList.add('battery-charging');
+          } else {
+            this.elements.batteryContainer.classList.remove('battery-charging');
+            if (this.batteryLevel <= 0) {
+              this.elements.batteryStatus.textContent = 'Depleted';
+            } else if (this.batteryLevel > 75) {
+              this.elements.batteryStatus.textContent = 'Fully charged';
+            } else if (this.batteryLevel > 25) {
+              this.elements.batteryStatus.textContent = 'Moderate charge';
+            } else {
+              this.elements.batteryStatus.textContent = 'Low battery';
+            }
+          }
+
+          // Battery flashing
+          if (this.batteryFlashing) {
+            this.elements.batteryContainer.classList.add('battery-flash');
+          } else {
+            this.elements.batteryContainer.classList.remove('battery-flash');
+          }
+
+          // Update switch
+          if (this.isOn) {
+            this.elements.switch.classList.add('switch-on');
+            this.elements.switchLabel.textContent = 'ON';
+            this.elements.switchStatus.textContent = 'Circuit is closed';
+            this.elements.switchPosition.textContent = 'ON';
+            this.elements.switchCurrent.textContent = '1.2A';
+          } else {
+            this.elements.switch.classList.remove('switch-on');
+            this.elements.switchLabel.textContent = 'OFF';
+            this.elements.switchStatus.textContent = 'Circuit is open';
+            this.elements.switchPosition.textContent = 'OFF';
+            this.elements.switchCurrent.textContent = '0A';
+          }
+
+          // Switch disabled state
+          if (this.batteryLevel <= 0) {
+            this.elements.switch.disabled = true;
+          } else {
+            this.elements.switch.disabled = false;
+          }
+
+          // Update bulb
+          const bulbActive = this.isOn && this.batteryLevel > 0;
+          if (bulbActive) {
+            this.elements.bulbContainer.classList.add('bulb-active');
+            this.elements.bulbGlass.setAttribute('fill', 'var(--bulb-glow)');
+            this.elements.filament.style.display = 'block';
+            this.elements.bulbStatus.textContent = 'Glowing brightly';
+            this.elements.bulbPower.textContent = '10W';
+            this.elements.bulbState.textContent = 'ON';
+          } else {
+            this.elements.bulbContainer.classList.remove('bulb-active');
+            this.elements.bulbGlass.setAttribute('fill', 'var(--muted)');
+            this.elements.filament.style.display = 'none';
+            this.elements.bulbStatus.textContent = 'Currently off';
+            this.elements.bulbPower.textContent = '0W';
+            this.elements.bulbState.textContent = 'OFF';
+          }
+
+          // Update status
+          if (bulbActive) {
+            this.elements.statusDot.classList.add('status-active');
+            this.elements.statusText.textContent =
+              'Circuit is complete - current flowing';
+            this.elements.circuitVisual.classList.add('circuit-active');
+          } else {
+            this.elements.statusDot.classList.remove('status-active');
+            this.elements.circuitVisual.classList.remove('circuit-active');
+            if (this.batteryLevel <= 0) {
+              this.elements.statusText.textContent =
+                'Battery depleted - no power available';
+            } else {
+              this.elements.statusText.textContent =
+                'Circuit is open - no current flowing';
+            }
+          }
+
+          // Update charge button
+          if (this.batteryLevel < 100 && !this.isCharging) {
+            this.elements.chargeBtn.style.display = 'inline-flex';
+            if (this.batteryLevel < 25) {
+              this.elements.chargeBtnText.textContent = 'Recharge Battery';
+            } else {
+              this.elements.chargeBtnText.textContent = 'Charge Battery';
+            }
+          } else {
+            this.elements.chargeBtn.style.display = 'none';
+          }
+        }
+
+        startSimulation() {
+          setInterval(() => {
+            if (this.isCharging && this.batteryLevel < 100) {
+              const newLevel = Math.min(
+                100,
+                this.batteryLevel + this.CHARGE_RATE
+              );
+              this.batteryLevel = newLevel;
+
+              if (newLevel >= 100) {
+                this.isCharging = false;
+                this.showToast(
+                  'Charging Complete',
+                  'Battery is now fully charged!'
+                );
+              }
+            } else if (this.isOn && this.batteryLevel > 0) {
+              const newLevel = Math.max(0, this.batteryLevel - this.DRAIN_RATE);
+
+              // Flash when battery dies
+              if (newLevel <= 0 && this.batteryLevel > 0) {
+                this.batteryFlashing = true;
+                this.isOn = false;
+                this.showToast(
+                  'Battery Depleted',
+                  'The battery has run out of power. The circuit has been turned off.',
+                  true
+                );
+
+                // Stop flashing after 1.5 seconds
+                setTimeout(() => {
+                  this.batteryFlashing = false;
+                  this.updateDisplay();
+                }, 1500);
+              }
+
+              this.batteryLevel = newLevel;
+            }
+
+            this.updateDisplay();
+          }, 100);
+        }
+      }
+
+      // Global functions for button onclick handlers
+      let simulator;
+
+      function toggleCircuit() {
+        simulator.toggleCircuit();
+      }
+
+      function resetCircuit() {
+        simulator.resetCircuit();
+      }
+
+      function startCharging() {
+        simulator.startCharging();
+      }
+
+      function toggleInfo() {
+        simulator.toggleInfo();
+      }
+
+      // Initialize when page loads
+      document.addEventListener('DOMContentLoaded', () => {
+        simulator = new CircuitSimulator();
+      });
+    </script>
   </body>
 </html>
