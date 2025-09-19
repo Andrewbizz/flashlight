@@ -1,0 +1,287 @@
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Logic Practice — Bulb, Battery & Switch</title>
+    <script src="script.js"></script>
+    <style>
+      :root {
+        --bg: #111;
+        --card: #0f1720;
+        --muted: #9aa4b2;
+        --on: #ffd54d;
+        --off: #222;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto,
+          'Helvetica Neue', Arial;
+        color: #e6eef6;
+      }
+      body {
+        background: linear-gradient(180deg, #071024 0%, #03101a 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        width: 100%;
+      }
+      .panel {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 20px;
+        width: 760px;
+        max-width: 96vw;
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+      .icons {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+      }
+
+      .device {
+        width: 160px;
+        text-align: center;
+        user-select: none;
+      }
+
+      svg {
+        width: 96px;
+        height: 96px;
+        display: block;
+        margin: 0 auto;
+      }
+
+      /* bulb styles */
+      .bulb {
+        transition: filter 0.25s ease, transform 0.25s ease;
+        filter: drop-shadow(0 0 0px rgba(255, 213, 77, 0));
+        transform-origin: center;
+      }
+      .bulbon {
+        filter: drop-shadow(0 0 18px rgba(255, 210, 80, 0.55));
+        transform: scale(1.03);
+      }
+
+      .battery {
+        width: 120px;
+        height: 64px;
+      }
+      .battery .level {
+        transition: width 0.25s ease, fill 0.25s ease;
+      }
+
+      .switch {
+        cursor: pointer;
+        width: 72px;
+        height: 40px;
+        display: inline-block;
+        border-radius: 999px;
+        padding: 6px;
+        box-sizing: border-box;
+        transition: background 0.12s ease;
+      }
+      .switch.off {
+        background: #263238;
+      }
+      .switch.on {
+        background: linear-gradient(90deg, #63f3a0, #0ea36b);
+      }
+      .switch .knob {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: white;
+        display: inline-block;
+        transition: transform 0.12s ease;
+        box-shadow: 0 3px 8px rgba(2, 6, 23, 0.45);
+        transform: translateX(-18px);
+      }
+      .switchon .knob {
+        transform: translateX(18px);
+      }
+      .switchoff .knob {
+        transform: translateX(-30px);
+      }
+
+      .controls {
+        flex: 1;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      label {
+        color: var(--muted);
+        font-size: 14px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .status {
+        padding: 8px 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--muted);
+        width: 100%;
+      }
+      code {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 2px 6px;
+        border-radius: 6px;
+        color: #dbeefe;
+      }
+      .log {
+        font-family: monospace;
+        font-size: 13px;
+        color: #cfe8ff;
+        max-height: 120px;
+        overflow: auto;
+        padding: 8px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .btn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        color: var(--muted);
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="panel" role="main" aria-labelledby="title">
+      <div class="icons" aria-hidden="false">
+        <!-- Bulb -->
+        <div class="device" id="bulbDevice" aria-label="Light bulb">
+          <svg
+            viewBox="0 0 64 64"
+            class="bulb"
+            id="bulbSvg"
+            role="img"
+            aria-labelledby="bulbTitle"
+          >
+            <title id="bulbTitle">Light bulb</title>
+            <g
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M32 8c-7.732 0-14 6.268-14 14 0 4.926 2.78 9.324 6.938 11.8.55.32.86.94.77 1.57l-.66 4.18A3 3 0 0 0 29.8 42h4.4a3 3 0 0 0 2.732-1.85l-.66-4.18c-.09-.63.22-1.25.77-1.57C43.22 31.324 46 26.926 46 22 46 14.268 39.732 8 32 8z"
+                fill="#111"
+              />
+              <rect x="25" y="42" width="14" height="9" rx="2" fill="#0b1220" />
+              <rect x="27" y="45" width="10" height="4" rx="1" fill="#0f1728" />
+            </g>
+            <!-- glow circle - we'll show/hide by CSS class -->
+            <g id="glow" opacity="0">
+              <circle cx="32" cy="20" r="18" fill="url(#g1)"></circle>
+            </g>
+            <defs>
+              <radialGradient id="g1" cx="50%" cy="40%">
+                <stop offset="0%" stop-color="rgba(255,213,77,0.35)"></stop>
+                <stop offset="60%" stop-color="rgba(255,170,60,0.12)"></stop>
+                <stop offset="100%" stop-color="rgba(255,170,60,0)"></stop>
+              </radialGradient>
+            </defs>
+          </svg>
+          <div class="hint">Bulb is <strong id="bulbState">off</strong></div>
+        </div>
+
+        <!-- Battery -->
+        <div class="device" id="batteryDevice" aria-label="Battery">
+          <svg
+            class="battery"
+            viewBox="0 0 120 64"
+            role="img"
+            aria-labelledby="batteryTitle"
+          >
+            <title id="batteryTitle">Battery</title>
+            <g transform="translate(6,8)">
+              <rect
+                x="0"
+                y="6"
+                width="88"
+                height="44"
+                rx="6"
+                fill="#0b1220"
+                stroke="#263238"
+                stroke-width="2"
+              ></rect>
+              <rect
+                x="92"
+                y="18"
+                width="12"
+                height="20"
+                rx="2"
+                fill="#263238"
+                stroke="#1b2328"
+              ></rect>
+
+              <!-- level -->
+              <rect
+                id="batteryLevel"
+                x="6"
+                y="12"
+                width="70"
+                height="32"
+                rx="4"
+                class="level"
+                fill="#09202a"
+              ></rect>
+              <text
+                id="batteryPct"
+                x="12"
+                y="34"
+                fill="#9aa4b2"
+                font-size="10"
+                font-family="monospace"
+              ></text>
+            </g>
+          </svg>
+
+          <div class="hint" style="margin-top: 6px">
+            Battery <span id="batteryText"> connected </span>
+          </div>
+        </div>
+
+        <!-- Switch -->
+        <div class="device" id="switchDevice" aria-label="Switch">
+          <div
+            id="switch"
+            class="switch off"
+            role="switch"
+            aria-checked="false"
+            tabindex="0"
+            title="Click to toggle switch"
+          >
+            <div class="knob" id="knob"></div>
+          </div>
+          <div class="hint" style="margin-top: 8px">
+            Switch is <strong id="switchState">off</strong>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
